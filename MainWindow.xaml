@@ -1,0 +1,75 @@
+<!--
+    PRGuard — fenêtre widget : garde-fou « 3 PR ouvertes » (SPEC-WIDGETS-ECOSysteme, widget B).
+    Charte UI Seb : tokens de Seb.Wpf.Shared (Tokens.xaml mergé dans App.xaml) pour
+    couleurs, rayons, polices ; marges/padding de mise en page en littéraux comme
+    QuotaBar (preced certifié REGRESSION-QUOTABAR). En-tête via CaptionBar
+    (drag + bouton pin/close), menu contextuel minimal.
+-->
+<Window x:Class="PRGuard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:seb="clr-namespace:Seb.Wpf.Shared.Controls;assembly=Seb.Wpf.Shared"
+        Title="PRGuard"
+        Width="320"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        Left="100" Top="100"
+        FontFamily="{DynamicResource Font.Ui}">
+
+    <Window.Resources>
+        <Style x:Key="RowHover" TargetType="Border">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource Seb.Radius.S}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Widget.Hover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="LinkText" TargetType="TextBlock">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Widget.LinkHover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Window.ContextMenu>
+        <ContextMenu>
+            <MenuItem Header="Rafraîchir" Click="OnRefreshClick"/>
+            <Separator/>
+            <MenuItem Header="Quitter" Click="OnQuitClick"/>
+        </ContextMenu>
+    </Window.ContextMenu>
+
+    <Border CornerRadius="{DynamicResource Seb.Radius.M}" Background="{DynamicResource Widget.Surface}" BorderBrush="{DynamicResource Widget.Border}" BorderThickness="1" Padding="12,10">
+        <StackPanel>
+            <!-- En-tête : drag + boutons pin/close (CaptionBar) + lien rafraîchir + état de fraîcheur.
+                 MC3093 : aucun x:Name sur le contenu inline d'un UserControl externe ; le code-behind
+                 résout les enfants par STRUCTURE. Ordre ancré : 0 titre, 1 lien, 2 fraîcheur. -->
+            <seb:CaptionBar x:Name="Caption" ShowPin="True" PinnedChanged="OnCaptionPinnedChanged" CloseRequested="OnCaptionCloseRequested">
+                <Grid Cursor="SizeAll">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="PR ouvertes — règle ≤ 3" FontSize="{DynamicResource Seb.FontSize.Title}" FontWeight="SemiBold" Foreground="{DynamicResource Text}" VerticalAlignment="Center" ToolTip="Règle « finir avant de commencer » : aucun repo au-delà de 3 PR ouvertes (SPEC widget B)."/>
+                    <TextBlock Grid.Column="1" Text="rafraîchir" FontSize="{DynamicResource Seb.FontSize.Footnote}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0" Style="{StaticResource LinkText}" MouseLeftButtonDown="OnRefreshClick"/>
+                    <TextBlock Grid.Column="2" Text="" FontSize="{DynamicResource Seb.FontSize.Footnote}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                </Grid>
+            </seb:CaptionBar>
+
+            <StackPanel x:Name="RowsPanel" Margin="0,8,0,0"/>
+        </StackPanel>
+    </Border>
+</Window>

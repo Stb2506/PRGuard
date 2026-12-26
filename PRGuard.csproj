@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>PRGuard</RootNamespace>
+    <AssemblyName>PRGuard</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Convention publish écosystème (VRAMeter / OneNoteMdExporter) :
+         single-file self-contained en Release, build courant inchangé. -->
+    <PublishSingleFile Condition="'$(Configuration)' == 'Release'">true</PublishSingleFile>
+    <SelfContained Condition="'$(Configuration)' == 'Release'">true</SelfContained>
+    <RuntimeIdentifier Condition="'$(Configuration)' == 'Release'">win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Worktree à 3 niveaux sous App_divers (_worktrees/PRGuard/widget-3pr) :
+         remonter de 3 pour atteindre Seb.Wpf.Shared (comme QuotaBar en remonte de 1). -->
+    <ProjectReference Include="..\..\..\Seb.Wpf.Shared\Seb.Wpf.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

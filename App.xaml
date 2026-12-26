@@ -1,0 +1,11 @@
+<Application x:Class="PRGuard.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <!-- Thème Fluent natif WPF (.NET 9+) : Win11, light/dark système, accent système. -->
+        <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml" />
+        <!-- Charte UI Seb : tokens sémantiques uniques (interdit : hex en dur dans les vues). -->
+        <ResourceDictionary Source="pack://application:,,,/Seb.Wpf.Shared;component/Tokens.xaml" />
+    </Application.Resources>
+</Application>
