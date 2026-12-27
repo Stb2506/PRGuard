@@ -318,7 +318,7 @@ public partial class MainWindow : Window
             FontSize = _rowFontSize,
             FontWeight = FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(8, 0, 0, 0),
+            Margin = new Thickness(8, 0, 4, 0),
         };
         countBlock.SetResourceReference(TextBlock.ForegroundProperty, over ? "Critical" : "Text");
         Grid.SetColumn(countBlock, 1);
