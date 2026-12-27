@@ -50,22 +50,45 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="MenuItem">
-                            <Border x:Name="Bd" Background="Transparent" CornerRadius="{DynamicResource Seb.Radius.S}"
-                                    Padding="{TemplateBinding Padding}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <!-- Coche (sous-menu Thème) : colonne Auto effondrée quand
-                                         non cochée ⇒ aucun décalage pour les items non cochables. -->
-                                    <TextBlock x:Name="CheckMark" Grid.Column="0" Text="✓"
-                                               Margin="0,0,6,0" Visibility="Collapsed"
-                                               VerticalAlignment="Center"/>
-                                    <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"/>
-                                </Grid>
-                            </Border>
+                            <Grid>
+                                <Border x:Name="Bd" Background="Transparent" CornerRadius="{DynamicResource Seb.Radius.S}"
+                                        Padding="{TemplateBinding Padding}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <!-- Coche (sous-menu Thème) : colonne Auto effondrée quand
+                                             non cochée ⇒ aucun décalage pour les items non cochables. -->
+                                        <TextBlock x:Name="CheckMark" Grid.Column="0" Text="✓"
+                                                   Margin="0,0,6,0" Visibility="Collapsed"
+                                                   VerticalAlignment="Center"/>
+                                        <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"/>
+                                        <!-- Flèche sous-menu : visible uniquement sur les items parents (Role=SubmenuHeader). -->
+                                        <Path x:Name="Arrow" Grid.Column="2" Data="M 0 0 L 4 4 L 0 8"
+                                              Stroke="{DynamicResource Muted}" StrokeThickness="1.2"
+                                              Margin="10,0,0,0" Visibility="Collapsed"
+                                              VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                                <!-- Popup sous-menu OPAQUE même traitement que le ContextMenu (fenêtres
+                                     AllowsTransparency). Sans lui, un MenuItem parent ne s'ouvre pas. -->
+                                <Popup x:Name="PART_Popup" Placement="Right" VerticalOffset="-5"
+                                       IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                                       Focusable="False" PopupAnimation="None">
+                                    <Border Background="{DynamicResource SurfaceRaised}"
+                                            BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                                            CornerRadius="{DynamicResource Seb.Radius.S}" Padding="4"
+                                            SnapsToDevicePixels="True">
+                                        <ItemsPresenter/>
+                                    </Border>
+                                </Popup>
+                            </Grid>
                             <ControlTemplate.Triggers>
+                                <Trigger Property="Role" Value="SubmenuHeader">
+                                    <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+                                </Trigger>
                                 <Trigger Property="IsChecked" Value="True">
                                     <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
                                 </Trigger>
