@@ -1,4 +1,4 @@
-// PRGuard — fenêtre Paramètres « Dépôts GitHub » (V1.1).
+// PRGuard — fenêtre Paramètres « Dépôts GitHub » (V1.1) + opacité du widget.
 // Zéro logique métier ici : niveaux/règles de cases/valeur par défaut vivent dans
 // DepotSelection / DepotCheckboxRules (testables). Cette fenêtre ne fait que piloter
 // la sélection de travail (Result) et le rendu de la liste.
@@ -27,12 +27,16 @@ public partial class SettingsWindow : Window
     /// <summary>Sélection de travail remise à MainWindow si Appliquer (sinon jetée).</summary>
     public DepotSelection Result => _working;
 
+    /// <summary>Opacité choisie (0.5–1.0), remise à MainWindow si Appliquer.</summary>
+    public double ResultOpacity => OpacitySlider.Value;
+
     public SettingsWindow(
         Window owner,
         DepotSelection working,
         List<CatalogRepo> fallbackCatalog,
         List<RepoPrs> prs,
-        bool hasPrData)
+        bool hasPrData,
+        double initialOpacity)
     {
         InitializeComponent();
         Owner = owner;
@@ -47,6 +51,7 @@ public partial class SettingsWindow : Window
 
         SortBox.SelectedIndex = 0;
         FilterBox.SelectedIndex = 0;
+        OpacitySlider.Value = initialOpacity; // déclenche ValueChanged → libellé
         Loaded += (_, _) => _ = LoadCatalogAsync(force: true);
     }
 
@@ -356,6 +361,11 @@ public partial class SettingsWindow : Window
     private void OnSearchChanged(object sender, TextChangedEventArgs e) => RebuildList();
 
     private void OnViewOptionsChanged(object sender, SelectionChangedEventArgs e) => RebuildList();
+
+    // ---- Opacité ----
+
+    private void OnOpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        OpacityLabel.Text = $"{OpacitySlider.Value * 100:0}%";
 
     // ---- Appliquer / Annuler ----
 

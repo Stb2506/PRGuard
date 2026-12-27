@@ -63,7 +63,17 @@ public partial class MainWindow : Window
         /// appliquée AU PREMIER LANCEMENT uniquement ; jamais écrasée ensuite.
         /// </summary>
         public DepotPrefs? Depots { get; set; }
+
+        /// <summary>
+        /// Opacité de la fenêtre widget (0.5–1.0). null ou hors bornes = défaut 0.95
+        /// (aligné DuMeterSEB/VRAMeter). Réglée dans Paramètres, appliquée à « Appliquer ».
+        /// </summary>
+        public double? Opacity { get; set; }
     }
+
+    /// <summary>Borne l'opacité persistée : hors bornes/absente → 0.95 (défaut famille widgets).</summary>
+    private static double SanitizeOpacity(double? value) =>
+        value is double o and >= 0.5 and <= 1.0 ? o : 0.95;
 
     public MainWindow()
     {
@@ -75,6 +85,7 @@ public partial class MainWindow : Window
         _updatedText = (TextBlock)((StackPanel)header.Children[1]).Children[1];
 
         _settings = Store.Load<Settings>();
+        Opacity = SanitizeOpacity(_settings.Opacity);
         // Premier lancement (section depots absente) : config initiale V1.1, ordre spec SEB.
         _selection = _settings.Depots is DepotPrefs prefs
             ? DepotSelection.FromPrefs(prefs)
@@ -172,7 +183,8 @@ public partial class MainWindow : Window
     private void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
         // Copie de travail : Annuler jette la copie, Appliquer remplace la sélection courante.
-        var win = new SettingsWindow(this, CloneSelection(_selection), _catalog, _lastGood, _hasGoodData)
+        var win = new SettingsWindow(this, CloneSelection(_selection), _catalog, _lastGood, _hasGoodData,
+                SanitizeOpacity(_settings.Opacity))
         {
             Owner = this,
         };
@@ -181,6 +193,8 @@ public partial class MainWindow : Window
             _selection = win.Result;
             _selection.Normalize(DepotRegistry.Build(_catalog), complete: _catalog.Count > 0);
             _settings.Depots = _selection.ToPrefs();
+            _settings.Opacity = win.ResultOpacity;
+            Opacity = win.ResultOpacity; // application immédiate
             Store.Save(_settings);
             Render(_stale); // modifications visibles IMMÉDIATEMENT (dernière collecte + nouvelle sélection)
         }
