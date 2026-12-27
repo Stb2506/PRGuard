@@ -56,6 +56,7 @@
                 <MenuItem x:Name="ThemeNord" Header="Nord" Tag="nord" IsCheckable="True" Click="OnThemeClick"/>
                 <MenuItem x:Name="ThemeDracula" Header="Dracula" Tag="dracula" IsCheckable="True" Click="OnThemeClick"/>
             </MenuItem>
+            <MenuItem Header="Paramètres…" Click="OnSettingsClick"/>
             <MenuItem Header="Quitter" Click="OnQuitClick"/>
         </ContextMenu>
     </Window.ContextMenu>
@@ -97,6 +98,18 @@
             <ScrollViewer MaxHeight="240" Margin="0,6,0,0"
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel x:Name="RowsPanel" Margin="0,0,20,0"/>
+            </ScrollViewer>
+
+            <!-- Accès discret à la vue globale : ligne dynamique (PR totales / dépôts ≥ 1 PR),
+                 clic = panneau étendu DANS le widget (pas de nouvelle fenêtre), lecture seule.
+                 Contenu construit en code-behind (GlobalRowsPanel). -->
+            <TextBlock x:Name="GlobalLink" FontSize="{DynamicResource Seb.FontSize.Footnote}"
+                       Margin="0,8,0,0" TextWrapping="Wrap" Style="{StaticResource LinkText}"
+                       MouseLeftButtonDown="OnGlobalToggle"
+                       ToolTip="Tous les dépôts avec au moins une PR ouverte (exclus compris) — simple consultation, ne modifie pas les préférences."/>
+            <ScrollViewer x:Name="GlobalScroll" MaxHeight="200" Margin="0,4,0,0" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="GlobalRowsPanel" Margin="0,0,20,0"/>
             </ScrollViewer>
         </StackPanel>
     </Border>
