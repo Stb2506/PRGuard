@@ -1,13 +1,13 @@
 // PRGuard — fenêtre widget : garde-fou « 3 PR ouvertes » (SPEC-WIDGETS-ECOSysteme, widget B).
-// Collecte gh (PrSource), rendu 1 ligne par repo, alerte rouge au-delà du seuil,
-// position persistée via SettingsStore, chrome fenêtre délégué au socle Seb.Wpf.Shared
-// (CaptionBar, WindowPlacement, HotkeyRegistry).
+// Collecte gh (PrSource), dashboard de synthèse : total en grand, ligne dépassements/repos suivis,
+// liste scrollable triée décroissant. Position persistée via SettingsStore, chrome fenêtre délégué
+// au socle Seb.Wpf.Shared (CaptionBar, WindowPlacement, HotkeyRegistry).
+// Couleurs : SetResourceReference (DynamicResource) plutôt que brushes mis en cache — les thèmes
+// appliqués à chaud (ThemeManager.Apply) ne rafraîchiraient pas des brushes figés au constructeur.
 
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 using Seb.Wpf.Shared;
 using Seb.Wpf.Shared.Interop;
@@ -21,15 +21,10 @@ public partial class MainWindow : Window
 
     private const int HotkeyId = 0x9002;
 
-    // Brushes sémantiques résolus depuis les tokens de l'application (charte : zéro hex).
-    private readonly Brush BrushCrit;
-    private readonly Brush BrushWarn;
-    private readonly Brush BrushMuted;
-    private readonly Brush BrushTextSecondary;
-
     // Contenus de la CaptionBar : x:Name interdit dans le contenu inline d'un
     // UserControl externe (MC3093), d'où la résolution ci-dessous. L'ordre des
     // enfants du Grid d'en-tête est ancré en commentaire dans MainWindow.xaml.
+    private readonly TextBlock _totalText;
     private readonly TextBlock _updatedText;
 
     private readonly DispatcherTimer _timer;
@@ -58,13 +53,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        BrushCrit = (Brush)Application.Current.FindResource("Critical");
-        BrushWarn = (Brush)Application.Current.FindResource("Warning");
-        BrushMuted = (Brush)Application.Current.FindResource("Muted");
-        BrushTextSecondary = (Brush)Application.Current.FindResource("TextSecondary");
         var header = (Grid)Caption.Content;
-        // Ordre ancré : 0 titre, 1 lien rafraîchir, 2 fraîcheur (cf. MainWindow.xaml).
-        _updatedText = (TextBlock)header.Children[2];
+        // Ordre ancré : 0 total, 1 pile label+fraîcheur, 2 lien rafraîchir (cf. MainWindow.xaml).
+        _totalText = (TextBlock)header.Children[0];
+        _updatedText = (TextBlock)((StackPanel)header.Children[1]).Children[1];
 
         _settings = Store.Load<Settings>();
         SyncThemeChecks();
@@ -196,6 +188,15 @@ public partial class MainWindow : Window
 
     private void Render(List<RepoPrs> repos, bool stale)
     {
+        var total = repos.Sum(r => r.Count);
+        var over = repos.Count(r => r.Count > PrSource.Threshold);
+
+        // Total en grand : Critical dès qu'un repo dépasse le seuil, Accent sinon.
+        _totalText.Text = repos.Count == 0 && _lastSuccess == DateTime.MinValue ? "—" : total.ToString();
+        _totalText.SetResourceReference(TextBlock.ForegroundProperty, over > 0 ? "Critical" : "Accent");
+
+        BuildSummary(over, repos.Count);
+
         RowsPanel.Children.Clear();
 
         if (repos.Count == 0)
@@ -207,50 +208,124 @@ public partial class MainWindow : Window
             RowsPanel.Children.Add(MutedRow($"⚠ données du {_lastSuccess:HH:mm} (gh indisponible)"));
         }
 
-        foreach (var r in repos)
-            RowsPanel.Children.Add(RowHover(BuildRepoRow(r)));
+        // Tri décroissant garanti par PrSource.Parse : les dépassements occupent le préfixe.
+        // Séparateur entre le bloc dépassements et le bloc sous le seuil.
+        for (var i = 0; i < repos.Count; i++)
+        {
+            if (i == over && over > 0 && over < repos.Count)
+                RowsPanel.Children.Add(Separator());
+            RowsPanel.Children.Add(RowHover(BuildRepoRow(repos[i])));
+        }
 
         _updatedText.Text = _lastSuccess == DateTime.MinValue
             ? ""
             : stale
                 ? $"périmé {_lastSuccess:HH:mm}"
                 : $"MAJ {_lastSuccess:HH:mm}";
-        _updatedText.Foreground = stale ? BrushWarn : BrushMuted;
+        _updatedText.SetResourceReference(TextBlock.ForegroundProperty, stale ? "Warning" : "Muted");
         _updatedText.ToolTip = stale
             ? "gh indisponible : dernières données connues, non rafraîchies depuis " + _lastSuccess.ToString("HH:mm")
             : "Dernière collecte réussie";
+    }
+
+    /// <summary>Ligne de synthèse : dépassements (Critical/Success) + repos suivis (TextSecondary).</summary>
+    private void BuildSummary(int over, int repoCount)
+    {
+        SummaryPanel.Children.Clear();
+
+        var dep = new TextBlock
+        {
+            Text = over > 0 ? $"⚠ {over} dépassement{(over > 1 ? "s" : "")}" : "✓ aucun dépassement",
+            FontSize = (double)Application.Current.FindResource("Seb.FontSize.Footnote"),
+            FontWeight = FontWeights.SemiBold,
+        };
+        dep.SetResourceReference(TextBlock.ForegroundProperty, over > 0 ? "Critical" : "Success");
+        SummaryPanel.Children.Add(dep);
+
+        var sep = new TextBlock
+        {
+            Text = "·",
+            FontSize = (double)Application.Current.FindResource("Seb.FontSize.Footnote"),
+            Margin = new Thickness(6, 0, 6, 0),
+        };
+        sep.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        SummaryPanel.Children.Add(sep);
+
+        var suivi = new TextBlock
+        {
+            Text = repoCount > 0
+                ? $"{repoCount} repo{(repoCount > 1 ? "s" : "")} suivi{(repoCount > 1 ? "s" : "")}"
+                : "aucun repo suivi",
+            FontSize = (double)Application.Current.FindResource("Seb.FontSize.Footnote"),
+        };
+        suivi.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+        SummaryPanel.Children.Add(suivi);
     }
 
     private static Border RowHover(UIElement child) => new()
     {
         Style = (Style)Application.Current.MainWindow.FindResource("RowHover"),
         Child = child,
-        Margin = new Thickness(0, 1, 0, 1),
+        Margin = new Thickness(0, 0, 0, 2),
     };
 
-    private TextBlock MutedRow(string text) => new()
+    /// <summary>Séparateur fin entre dépassements et sous le seuil.</summary>
+    private static Border Separator()
     {
-        Text = text,
-        FontSize = (double)Application.Current.FindResource("Seb.FontSize.Caption"),
-        Foreground = BrushMuted,
-        Margin = new Thickness(0, 2, 0, 2),
-        TextWrapping = TextWrapping.Wrap,
-    };
+        var border = new Border { Height = 1, Margin = new Thickness(0, 3, 0, 3) };
+        border.SetResourceReference(Border.BackgroundProperty, "BorderSubtle");
+        return border;
+    }
 
-    /// <summary>1 ligne par repo (SPEC) : « repo : n PR ouvertes », rouge au-delà du seuil.</summary>
-    private TextBlock BuildRepoRow(RepoPrs r)
+    private TextBlock MutedRow(string text)
+    {
+        var row = new TextBlock
+        {
+            Text = text,
+            FontSize = (double)Application.Current.FindResource("Seb.FontSize.Caption"),
+            Margin = new Thickness(0, 2, 0, 2),
+            TextWrapping = TextWrapping.Wrap,
+        };
+        row.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        return row;
+    }
+
+    /// <summary>1 ligne par repo : nom tronqué (ToolTip complet) + compteur aligné à droite,
+    /// rouge/gras au-delà du seuil.</summary>
+    private UIElement BuildRepoRow(RepoPrs r)
     {
         var name = r.Repo.Contains('/') ? r.Repo[(r.Repo.IndexOf('/') + 1)..] : r.Repo;
         var over = r.Count > PrSource.Threshold;
-        return new TextBlock
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var nameBlock = new TextBlock
         {
-            Text = $"{name} : {r.Count} PR {(r.Count > 1 ? "ouvertes" : "ouverte")}",
+            Text = name,
             FontSize = _rowFontSize,
             FontWeight = over ? FontWeights.SemiBold : FontWeights.Normal,
-            Foreground = over ? BrushCrit : BrushTextSecondary,
-            Margin = new Thickness(0, 2, 0, 2),
+            VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            ToolTip = $"{r.Repo}\nPR #{string.Join(", #", r.Numbers)}",
         };
+        nameBlock.SetResourceReference(TextBlock.ForegroundProperty, over ? "Critical" : "TextSecondary");
+        Grid.SetColumn(nameBlock, 0);
+
+        var countBlock = new TextBlock
+        {
+            Text = r.Count.ToString(),
+            FontSize = _rowFontSize,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 0, 0),
+        };
+        countBlock.SetResourceReference(TextBlock.ForegroundProperty, over ? "Critical" : "Text");
+        Grid.SetColumn(countBlock, 1);
+
+        grid.Children.Add(nameBlock);
+        grid.Children.Add(countBlock);
+        grid.ToolTip = $"{r.Repo}\nPR #{string.Join(", #", r.Numbers)}";
+        return grid;
     }
 }

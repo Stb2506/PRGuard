@@ -1,8 +1,9 @@
 <!--
     PRGuard — fenêtre widget : garde-fou « 3 PR ouvertes » (SPEC-WIDGETS-ECOSysteme, widget B).
-    Charte UI Seb : tokens de Seb.Wpf.Shared (Tokens.xaml mergé dans App.xaml) pour
-    couleurs, rayons, polices ; marges/padding de mise en page en littéraux comme
-    QuotaBar (preced certifié REGRESSION-QUOTABAR). En-tête via CaptionBar
+    Dashboard de synthèse : total en grand, ligne de synthèse (dépassements / repos suivis),
+    liste scrollable triée décroissant. Charte UI Seb : tokens de Seb.Wpf.Shared (Tokens.xaml
+    mergé dans App.xaml) pour couleurs, rayons, polices ; marges/padding de mise en page en
+    littéraux comme QuotaBar (preced certifié REGRESSION-QUOTABAR). En-tête via CaptionBar
     (drag + bouton pin/close), menu contextuel minimal.
 -->
 <Window x:Class="PRGuard.MainWindow"
@@ -61,23 +62,41 @@
 
     <Border CornerRadius="{DynamicResource Seb.Radius.M}" Background="{DynamicResource Widget.Surface}" BorderBrush="{DynamicResource Widget.Border}" BorderThickness="1" Padding="12,10">
         <StackPanel>
-            <!-- En-tête : drag + boutons pin/close (CaptionBar) + lien rafraîchir + état de fraîcheur.
+            <!-- En-tête : drag + boutons pin/close (CaptionBar) + total en grand + fraîcheur + rafraîchir.
                  MC3093 : aucun x:Name sur le contenu inline d'un UserControl externe ; le code-behind
-                 résout les enfants par STRUCTURE. Ordre ancré : 0 titre, 1 lien, 2 fraîcheur. -->
+                 résout les enfants par STRUCTURE. Ordre ancré : 0 total, 1 pile label+fraîcheur,
+                 2 lien rafraîchir. -->
             <seb:CaptionBar x:Name="Caption" ShowPin="True" PinnedChanged="OnCaptionPinnedChanged" CloseRequested="OnCaptionCloseRequested">
                 <Grid Cursor="SizeAll">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="PR ouvertes — règle ≤ 3" FontSize="{DynamicResource Seb.FontSize.Title}" FontWeight="SemiBold" Foreground="{DynamicResource Text}" VerticalAlignment="Center" ToolTip="Règle « finir avant de commencer » : aucun repo au-delà de 3 PR ouvertes (SPEC widget B)."/>
-                    <TextBlock Grid.Column="1" Text="rafraîchir" FontSize="{DynamicResource Seb.FontSize.Footnote}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0" Style="{StaticResource LinkText}" MouseLeftButtonDown="OnRefreshClick"/>
-                    <TextBlock Grid.Column="2" Text="" FontSize="{DynamicResource Seb.FontSize.Footnote}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="0" Text="—" FontSize="26" FontWeight="Bold"
+                               Foreground="{DynamicResource Accent}" VerticalAlignment="Center"
+                               ToolTip="Total des PR ouvertes, tous repos. Règle « finir avant de commencer » : aucun repo au-delà de 3."/>
+                    <StackPanel Grid.Column="1" Orientation="Vertical" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <TextBlock Text="PR ouvertes" FontSize="{DynamicResource Seb.FontSize.Title}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource Text}" ToolTip="Règle « finir avant de commencer » : aucun repo au-delà de 3 PR ouvertes (SPEC widget B)."/>
+                        <TextBlock Text="" FontSize="{DynamicResource Seb.FontSize.Footnote}"
+                                   Foreground="{DynamicResource Muted}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="⟳ Rafraîchir" FontSize="{DynamicResource Seb.FontSize.Footnote}"
+                               Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0"
+                               Style="{StaticResource LinkText}" ToolTip="Relancer la collecte gh"
+                               MouseLeftButtonDown="OnRefreshClick"/>
                 </Grid>
             </seb:CaptionBar>
 
-            <StackPanel x:Name="RowsPanel" Margin="0,8,0,0"/>
+            <!-- Ligne de synthèse : dépassements (Critical) / repos suivis. Construite en code-behind. -->
+            <StackPanel x:Name="SummaryPanel" Orientation="Horizontal" Margin="0,8,0,0"/>
+
+            <!-- Liste : hauteur plafonnée (~240 px), tri décroissant (PrSource), densité réduite. -->
+            <ScrollViewer MaxHeight="240" Margin="0,6,0,0"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="RowsPanel"/>
+            </ScrollViewer>
         </StackPanel>
     </Border>
 </Window>
