@@ -18,6 +18,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Projet de tests : ses .cs ne doivent pas être compilés dans l'app (SDK glob **/*.cs). -->
+    <Compile Remove="tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Worktree à 3 niveaux sous App_divers (_worktrees/PRGuard/widget-3pr) :
          remonter de 3 pour atteindre Seb.Wpf.Shared (comme QuotaBar en remonte de 1). -->
     <ProjectReference Include="..\..\..\Seb.Wpf.Shared\Seb.Wpf.Shared.csproj" />
