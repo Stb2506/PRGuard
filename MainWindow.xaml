@@ -47,6 +47,14 @@
         <ContextMenu>
             <MenuItem Header="Rafraîchir" Click="OnRefreshClick"/>
             <Separator/>
+            <!-- Thème : coche/radio sur le thème actif (SyncThemeChecks). Tag = id persisté. -->
+            <MenuItem Header="Thème">
+                <MenuItem x:Name="ThemeSeb" Header="Seb (défaut)" Tag="seb" IsCheckable="True" Click="OnThemeClick"/>
+                <MenuItem x:Name="ThemeVercel" Header="Vercel" Tag="vercel" IsCheckable="True" Click="OnThemeClick"/>
+                <MenuItem x:Name="ThemeGithub" Header="GitHub" Tag="github" IsCheckable="True" Click="OnThemeClick"/>
+                <MenuItem x:Name="ThemeNord" Header="Nord" Tag="nord" IsCheckable="True" Click="OnThemeClick"/>
+                <MenuItem x:Name="ThemeDracula" Header="Dracula" Tag="dracula" IsCheckable="True" Click="OnThemeClick"/>
+            </MenuItem>
             <MenuItem Header="Quitter" Click="OnQuitClick"/>
         </ContextMenu>
     </Window.ContextMenu>

@@ -3,9 +3,92 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- Thème Fluent natif WPF (.NET 9+) : Win11, light/dark système, accent système. -->
-        <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml" />
-        <!-- Charte UI Seb : tokens sémantiques uniques (interdit : hex en dur dans les vues). -->
-        <ResourceDictionary Source="pack://application:,,,/Seb.Wpf.Shared;component/Tokens.xaml" />
+        <!-- Structure imposée : ResourceDictionary explicite + MergedDictionaries.
+             Mettre plusieurs entrées EN DIRECT dans Application.Resources (.NET 10 /
+             SDK 10.0.405) génère un BAML avec deux records de propriété 'Resources'
+             → XamlDuplicateMemberException « Resources déjà définie sur App » au démarrage.
+             Vérifié par bissection (BamlProbe, 27/12/2026) : 1 entrée directe = OK,
+             2 entrées directes = crash ; pattern imbriqué = OK. Motif aligné QuotaBar. -->
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Thème Fluent natif WPF (.NET 9+) : Win11, light/dark système, accent système. -->
+                <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml" />
+                <!-- Charte UI Seb : tokens sémantiques uniques (interdit : hex en dur dans les vues).
+                     Le dernier dictionnaire mergé gagne : Tokens après Fluent. -->
+                <ResourceDictionary Source="pack://application:,,,/Seb.Wpf.Shared;component/Tokens.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- Menu contextuel des widgets borderless : style explicite opaque (fond SurfaceRaised,
+                 texte Text, hover Widget.Hover). Sans ce style, le menu hérite du thème et rend
+                 translucide sur les fenêtres AllowsTransparency (symptôme « texte fantôme »).
+                 Copié de QuotaBar App.xaml (commit 3ae3352). -->
+            <Style TargetType="ContextMenu">
+                <Setter Property="Background" Value="{DynamicResource SurfaceRaised}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Padding" Value="4"/>
+                <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+                <Setter Property="FontSize" Value="{DynamicResource Seb.FontSize.Footnote}"/>
+                <Setter Property="SnapsToDevicePixels" Value="True"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ContextMenu">
+                            <Border Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="{DynamicResource Seb.Radius.S}"
+                                    Padding="{TemplateBinding Padding}">
+                                <ItemsPresenter/>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="MenuItem">
+                <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+                <Setter Property="FontSize" Value="{DynamicResource Seb.FontSize.Footnote}"/>
+                <Setter Property="Padding" Value="10,6"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="MenuItem">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="{DynamicResource Seb.Radius.S}"
+                                    Padding="{TemplateBinding Padding}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <!-- Coche (sous-menu Thème) : colonne Auto effondrée quand
+                                         non cochée ⇒ aucun décalage pour les items non cochables. -->
+                                    <TextBlock x:Name="CheckMark" Grid.Column="0" Text="✓"
+                                               Margin="0,0,6,0" Visibility="Collapsed"
+                                               VerticalAlignment="Center"/>
+                                    <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                                </Trigger>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Widget.Hover}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.5"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="Separator">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Separator">
+                            <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="6,3"/>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

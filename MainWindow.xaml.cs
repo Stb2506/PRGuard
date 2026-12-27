@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Seb.Wpf.Shared;
 using Seb.Wpf.Shared.Interop;
 using Seb.Wpf.Shared.Settings;
 
@@ -44,6 +45,13 @@ public partial class MainWindow : Window
     {
         public double? Left { get; set; }
         public double? Top { get; set; }
+
+        /// <summary>
+        /// Thème d'application (ids de ThemeManager.Themes). null = charte Seb (défaut).
+        /// Lu au démarrage par App.OnStartup (sonde ThemeProbe), appliqué à chaud par
+        /// ThemeManager.Apply au clic du sous-menu Thème.
+        /// </summary>
+        public string? Theme { get; set; }
     }
 
     public MainWindow()
@@ -59,6 +67,7 @@ public partial class MainWindow : Window
         _updatedText = (TextBlock)header.Children[2];
 
         _settings = Store.Load<Settings>();
+        SyncThemeChecks();
         _rowFontSize = (double)Application.Current.FindResource("Seb.FontSize.Footnote");
 
         ContentRendered += OnFirstRender;
@@ -140,6 +149,24 @@ public partial class MainWindow : Window
     private void OnRefreshClick(object sender, RoutedEventArgs e) => _ = RefreshAsync();
 
     private void OnQuitClick(object sender, RoutedEventArgs e) => Close();
+
+    // ---- Thème ----
+
+    /// <summary>Coche/radio du thème actif dans le sous-menu Thème.</summary>
+    private void SyncThemeChecks()
+    {
+        foreach (var item in new[] { ThemeSeb, ThemeVercel, ThemeGithub, ThemeNord, ThemeDracula })
+            item.IsChecked = (item.Tag as string) == (_settings.Theme ?? "seb");
+    }
+
+    private void OnThemeClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem item || item.Tag is not string id) return;
+        _settings.Theme = id;
+        Store.Save(_settings);
+        ThemeManager.Apply(id);
+        SyncThemeChecks();
+    }
 
     // ---- Collecte ----
 
