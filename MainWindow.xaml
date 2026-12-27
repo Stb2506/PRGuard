@@ -1,0 +1,116 @@
+<!--
+    PRGuard — fenêtre widget : garde-fou « 3 PR ouvertes » (SPEC-WIDGETS-ECOSysteme, widget B).
+    Dashboard de synthèse : total en grand, ligne de synthèse (dépassements / repos suivis),
+    liste scrollable triée décroissant. Charte UI Seb : tokens de Seb.Wpf.Shared (Tokens.xaml
+    mergé dans App.xaml) pour couleurs, rayons, polices ; marges/padding de mise en page en
+    littéraux comme QuotaBar (preced certifié REGRESSION-QUOTABAR). En-tête via CaptionBar
+    (drag + bouton pin/close), menu contextuel minimal.
+-->
+<Window x:Class="PRGuard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:seb="clr-namespace:Seb.Wpf.Shared.Controls;assembly=Seb.Wpf.Shared"
+        Title="PRGuard"
+        Width="320"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        Left="100" Top="100"
+        FontFamily="{DynamicResource Font.Ui}">
+
+    <Window.Resources>
+        <Style x:Key="RowHover" TargetType="Border">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource Seb.Radius.S}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Widget.Hover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="LinkText" TargetType="TextBlock">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Widget.LinkHover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Window.ContextMenu>
+        <ContextMenu>
+            <MenuItem Header="Rafraîchir" Click="OnRefreshClick"/>
+            <Separator/>
+            <!-- Thème : coche/radio sur le thème actif (SyncThemeChecks). Tag = id persisté. -->
+            <MenuItem Header="Thème">
+                <MenuItem x:Name="ThemeSeb" Header="Seb (défaut)" Tag="seb" IsCheckable="True" Click="OnThemeClick"/>
+                <MenuItem x:Name="ThemeVercel" Header="Vercel" Tag="vercel" IsCheckable="True" Click="OnThemeClick"/>
+                <MenuItem x:Name="ThemeGithub" Header="GitHub" Tag="github" IsCheckable="True" Click="OnThemeClick"/>
+                <MenuItem x:Name="ThemeNord" Header="Nord" Tag="nord" IsCheckable="True" Click="OnThemeClick"/>
+                <MenuItem x:Name="ThemeDracula" Header="Dracula" Tag="dracula" IsCheckable="True" Click="OnThemeClick"/>
+            </MenuItem>
+            <MenuItem Header="Paramètres…" Click="OnSettingsClick"/>
+            <MenuItem Header="Quitter" Click="OnQuitClick"/>
+        </ContextMenu>
+    </Window.ContextMenu>
+
+    <Border CornerRadius="{DynamicResource Seb.Radius.M}" Background="{DynamicResource Widget.Surface}" BorderBrush="{DynamicResource Widget.Border}" BorderThickness="1" Padding="12,10">
+        <StackPanel>
+            <!-- En-tête : drag + boutons pin/close (CaptionBar) + total en grand + fraîcheur + rafraîchir.
+                 MC3093 : aucun x:Name sur le contenu inline d'un UserControl externe ; le code-behind
+                 résout les enfants par STRUCTURE. Ordre ancré : 0 total, 1 pile label+fraîcheur,
+                 2 lien rafraîchir. -->
+            <seb:CaptionBar x:Name="Caption" ShowPin="True" PinnedChanged="OnCaptionPinnedChanged" CloseRequested="OnCaptionCloseRequested">
+                <Grid Cursor="SizeAll">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="—" FontSize="26" FontWeight="Bold"
+                               Foreground="{DynamicResource Accent}" VerticalAlignment="Center"
+                               ToolTip="Total des PR ouvertes, tous repos. Règle « finir avant de commencer » : aucun repo au-delà de 3."/>
+                    <StackPanel Grid.Column="1" Orientation="Vertical" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <TextBlock Text="PR ouvertes" FontSize="{DynamicResource Seb.FontSize.Title}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource Text}" ToolTip="Règle « finir avant de commencer » : aucun repo au-delà de 3 PR ouvertes (SPEC widget B)."/>
+                        <TextBlock Text="" FontSize="{DynamicResource Seb.FontSize.Footnote}"
+                                   Foreground="{DynamicResource Muted}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="⟳ Rafraîchir" FontSize="{DynamicResource Seb.FontSize.Footnote}"
+                               Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0"
+                               Style="{StaticResource LinkText}" ToolTip="Relancer la collecte gh"
+                               MouseLeftButtonDown="OnRefreshClick"/>
+                </Grid>
+            </seb:CaptionBar>
+
+            <!-- Ligne de synthèse : dépassements (Critical) / repos suivis. Construite en code-behind. -->
+            <StackPanel x:Name="SummaryPanel" Orientation="Horizontal" Margin="0,8,0,0"/>
+
+            <!-- Liste : hauteur plafonnée (~240 px), tri décroissant (PrSource), densité réduite.
+                 Marge droite = réserve pour la scrollbar overlay Fluent (sinon elle chevauche les compteurs). -->
+            <ScrollViewer MaxHeight="240" Margin="0,6,0,0"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="RowsPanel" Margin="0,0,20,0"/>
+            </ScrollViewer>
+
+            <!-- Accès discret à la vue globale : ligne dynamique (PR totales / dépôts ≥ 1 PR),
+                 clic = panneau étendu DANS le widget (pas de nouvelle fenêtre), lecture seule.
+                 Contenu construit en code-behind (GlobalRowsPanel). -->
+            <TextBlock x:Name="GlobalLink" FontSize="{DynamicResource Seb.FontSize.Footnote}"
+                       Margin="0,8,0,0" TextWrapping="Wrap" Style="{StaticResource LinkText}"
+                       MouseLeftButtonDown="OnGlobalToggle"
+                       ToolTip="Tous les dépôts avec au moins une PR ouverte (exclus compris) — simple consultation, ne modifie pas les préférences."/>
+            <ScrollViewer x:Name="GlobalScroll" MaxHeight="200" Margin="0,4,0,0" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="GlobalRowsPanel" Margin="0,0,20,0"/>
+            </ScrollViewer>
+        </StackPanel>
+    </Border>
+</Window>
